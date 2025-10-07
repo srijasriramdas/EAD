@@ -8,11 +8,23 @@ const app = express(); // [cite: 151]
 app.use(cors()); // [cite: 152]
 app.use(express.json()); // [cite: 153]
 
-// 1. MongoDB Connection [cite: 154]
-const MONGODB_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/studentsdb'; // [cite: 155]
-mongoose.connect(MONGODB_URI, { useNewUrlParser: true, useUnifiedTopology: true }) // [cite: 156]
-  .then(() => console.log('✅ MongoDB connected')) // [cite: 157]
-  .catch(err => console.error('❌ DB error:', err)); // [cite: 158]
+// 1. MongoDB Connection: prefer MONGODB_URI, then MONGO_URI, then local
+const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/studentsdb';
+
+// Helper to report which DB we're connecting to without printing credentials
+function safeDbLabel(uri) {
+  try {
+    const withoutProto = uri.replace(/^.*:\/\//, '');
+    if (withoutProto.includes('@')) return withoutProto.split('@')[1];
+    return withoutProto;
+  } catch (e) {
+    return '(unknown)';
+  }
+}
+
+mongoose.connect(MONGODB_URI, { useNewUrlParser: true, useUnifiedTopology: true })
+  .then(() => console.log('✅ MongoDB connected to', safeDbLabel(MONGODB_URI)))
+  .catch(err => console.error('❌ DB error:', err));
 
 // 2. Mongoose Schema Definition [cite: 159, 160]
 const studentSchema = new mongoose.Schema({
